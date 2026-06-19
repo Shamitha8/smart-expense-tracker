@@ -1,0 +1,39 @@
+const express = require("express");
+
+const router = express.Router();
+
+const verifyToken =
+require("../middleware/authMiddleware");
+
+const {
+  addExpense,
+  getExpenses,
+  deleteExpense,
+  updateExpense
+} = require("../controllers/expenseController");
+
+router.post(
+  "/",
+  verifyToken,
+  addExpense
+);
+
+router.get(
+  "/",
+  verifyToken,
+  getExpenses
+);
+
+router.delete(
+  "/:id",
+  verifyToken,
+  deleteExpense
+);
+
+router.put(
+  "/:id",
+  verifyToken,
+  updateExpense
+);
+
+module.exports = router;
