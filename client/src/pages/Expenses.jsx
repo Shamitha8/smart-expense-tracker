@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import ExpenseForm from "../components/ExpenseForm";
+import { useNavigate } from "react-router-dom";
 
 function Expenses() {
 
   const [expenses, setExpenses] = useState([]);
+  const navigate = useNavigate();
 
   const [editId, setEditId] = useState(null);
 
@@ -13,11 +15,12 @@ function Expenses() {
   const [category, setCategory] = useState("");
   const [expenseDate, setExpenseDate] = useState("");
   const [budget, setBudget] = useState("");
-
-  useEffect(() => {
-    fetchExpenses();
-  }, []);
-
+  const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState("All");
+ useEffect(() => {
+  fetchExpenses();
+  fetchBudget();
+}, []);
   const fetchExpenses = async () => {
 
     try {
@@ -39,7 +42,35 @@ function Expenses() {
       console.log(error);
     }
   };
+  const fetchBudget = async () => {
 
+  try {
+
+    const token = localStorage.getItem("token");
+
+    const res = await api.get(
+      "/budget",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    if (res.data) {
+
+      setBudget(
+        res.data.budget_amount || ""
+      );
+
+    }
+
+  } catch (error) {
+
+    console.log(error);
+
+  }
+};
   const deleteExpense = async (id) => {
 
     try {
@@ -152,6 +183,25 @@ const remainingBudget =
     <div>
 
       <h1>Expenses</h1>
+      <input
+  type="text"
+  placeholder="Search Expenses"
+  value={search}
+  onChange={(e) => setSearch(e.target.value)}
+/>
+<select
+  value={filterCategory}
+  onChange={(e) => setFilterCategory(e.target.value)}
+>
+  <option value="All">All Categories</option>
+  <option value="Food">Food</option>
+  <option value="Travel">Travel</option>
+  <option value="Shopping">Shopping</option>
+  <option value="Bills">Bills</option>
+  <option value="Entertainment">Entertainment</option>
+  <option value="Health">Health</option>
+  <option value="Education">Education</option>
+</select>
       <h2>Set Monthly Budget</h2>
 
 <input
@@ -164,6 +214,7 @@ const remainingBudget =
 <button onClick={saveBudget}>
   Save Budget
 </button>
+
 
 <hr />
 
@@ -183,7 +234,18 @@ const remainingBudget =
 
       <hr />
 
-      {expenses.map((expense) => (
+      {expenses
+  .filter((expense) =>
+    expense.title
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  )
+  .filter((expense) =>
+    filterCategory === "All"
+      ? true
+      : expense.category === filterCategory
+  )
+  .map((expense) => (
 
         <div key={expense.id}>
 
@@ -193,7 +255,11 @@ const remainingBudget =
 
           <p>{expense.category}</p>
 
-          <p>{expense.expense_date}</p>
+          <p>
+  {new Date(
+    expense.expense_date
+  ).toLocaleDateString()}
+</p>
 
           <button
             onClick={() => editExpense(expense)}
@@ -210,19 +276,31 @@ const remainingBudget =
         </div>
 
       ))}
-      <h2>Budget Summary</h2>
+      <div className="dashboard-cards">
 
-<p>
-  Budget: ₹ {budget}
-</p>
+  <div className="card">
+    <h3>Budget</h3>
+    <p>₹ {budget}</p>
+  </div>
 
-<p>
-  Total Expenses: ₹ {totalExpenses}
-</p>
+  <div className="card">
+    <h3>Expenses</h3>
+    <p>₹ {totalExpenses}</p>
+  </div>
 
-<p>
-  Remaining Budget: ₹ {remainingBudget}
-</p>
+  <div className="card">
+    <h3>Remaining</h3>
+    <p>₹ {remainingBudget}</p>
+  </div>
+  <button
+  onClick={() =>
+    navigate("/analytics")
+  }
+>
+  View Analytics
+</button>
+
+</div>
     </div>
   );
 }
